@@ -1,0 +1,28 @@
+{
+  "name": "Example",
+  "legal_name": "Example Labs Ltd",
+  "summary": "Example helps small teams publish product docs that search engines and AI assistants can read.",
+  "url": "https://www.example.com",
+  "logo": "https://www.example.com/logo-512.png",
+  "founded": "2025-01-15",
+  "founder": {
+    "name": "Sam Example",
+    "url": "https://sam.example.org"
+  },
+  "headquarters": "One real city, one real country",
+  "profiles": [
+    "https://www.linkedin.com/company/example",
+    "https://github.com/example",
+    "https://x.com/example"
+  ],
+  "former_names": [
+    "Exampler"
+  ],
+  "common_misspellings": [
+    "Exampel",
+    "Examples"
+  ],
+  "not_to_be_confused_with": [
+    "the ordinary English word \"example\""
+  ]
+}

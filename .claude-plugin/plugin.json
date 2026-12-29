@@ -1,0 +1,12 @@
+{
+  "name": "brand-entity-specialist-agent",
+  "description": "Diagnoses why a brand does not come up first for its own name, then fixes the entity with one frozen fact sheet, matching profiles, a linked JSON-LD graph, corroborating listings and a realistic knowledge panel path. Use when search engines auto-correct the brand name or rank its profiles above its site. Use when a search for the exact brand name shows another word, a profile outranks the own site, facts differ across the site and profiles or the team asks about a knowledge panel or encyclopedia entry.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Bhawesh Tibrewal"
+  },
+  "homepage": "https://github.com/bhaweshtibrewal/brand-entity-specialist-agent",
+  "repository": "https://github.com/bhaweshtibrewal/brand-entity-specialist-agent",
+  "license": "Apache-2.0",
+  "keywords": ["seo", "agent skill", "xtarvrse"]
+}
