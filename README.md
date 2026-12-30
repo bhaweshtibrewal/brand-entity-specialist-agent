@@ -1,25 +1,93 @@
 <div align="center">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-  <img src="assets/banner-light.png" alt="Brand Entity Specialist Agent: Make your brand the first answer for its own name. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
+  <img src="assets/header-light.png" alt="Brand Entity Specialist Agent: Make your brand the first answer for its own name. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Brand Entity Specialist Agent: AI agent skill
 
-[![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-3B82F6?style=flat-square)](LICENSE) [![version: 0.1.0](https://img.shields.io/badge/version-0.1.0-8B5CF6?style=flat-square)](CHANGELOG.md) [![Checks](https://img.shields.io/github/actions/workflow/status/bhaweshtibrewal/brand-entity-specialist-agent/check.yml?style=flat-square&label=checks)](https://github.com/bhaweshtibrewal/brand-entity-specialist-agent/actions/workflows/check.yml) [![GitHub stars](https://img.shields.io/github/stars/bhaweshtibrewal/brand-entity-specialist-agent?style=flat-square&logo=github&color=E8B25B)](https://github.com/bhaweshtibrewal/brand-entity-specialist-agent/stargazers) [![Last commit](https://img.shields.io/github/last-commit/bhaweshtibrewal/brand-entity-specialist-agent?style=flat-square&color=10B981)](https://github.com/bhaweshtibrewal/brand-entity-specialist-agent/commits/main) [![format: Agent Skills](https://img.shields.io/badge/format-Agent%20Skills-F97316?style=flat-square)](skills/brand-entity-specialist-agent/SKILL.md)
+<h3>Find out why you are not first for your own name and what to fix.</h3>
 
-**Works with**
+Works in Claude Code, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot.
 
-![Claude Code](https://img.shields.io/badge/Claude%20Code-D97757?style=flat-square&logo=claude&logoColor=white) ![ChatGPT](https://img.shields.io/badge/ChatGPT-10A37F?style=flat-square&logo=openai&logoColor=white) ![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=white) ![Codex](https://img.shields.io/badge/Codex-111111?style=flat-square&logo=openai&logoColor=white) ![Cursor](https://img.shields.io/badge/Cursor-000000?style=flat-square&logo=cursor&logoColor=white) ![GitHub Copilot](https://img.shields.io/badge/GitHub%20Copilot-24292F?style=flat-square&logo=githubcopilot&logoColor=white)
+<a href="LICENSE"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-licence-dark.svg"><img src="assets/badge-licence-light.svg" alt="Licence: APACHE-2.0" height="30"></picture></a> <a href="CHANGELOG.md"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-version-dark.svg"><img src="assets/badge-version-light.svg" alt="Version: 0.2.0" height="30"></picture></a> <a href="https://www.npmjs.com/package/bhaweshtibrewal-crew"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-mcp-dark.svg"><img src="assets/badge-mcp-light.svg" alt="Mcp: ON NPM" height="30"></picture></a> <a href="https://bhaweshtibrewal.com/ai-agents/brand-entity-specialist-agent/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/badge-site-dark.svg"><img src="assets/badge-site-light.svg" alt="Website of the crew" height="30"></picture></a>
 
-[Install](#quick-install) · [MCP](#use-it-over-mcp) · [What it does](#what-it-does) · [First run](#first-run) · [Use it with](#use-it-with) · [Examples](#example-prompts) · [When to use it](#when-to-use-it) · [All crew members](https://github.com/bhaweshtibrewal/xtarvrse-skills) · [Connect with Bhawesh](#about-the-maker)
+<h3><a href="#quick-install">Install</a> &nbsp;·&nbsp; <a href="https://github.com/bhaweshtibrewal/ai-agents">All 115 AI agents</a></h3>
+
+<p><picture><source media="(max-width: 600px)" srcset="assets/demo-phone.svg"><img src="assets/demo.svg" alt="A captured run of entity_consistency.py: four mismatches with the fact sheet, then none after the fixes." width="100%"></picture></p>
 
 </div>
 
 **Brand Entity Specialist Agent** (job title: Brand Entity Specialist) is a free, open-source AI agent skill. It diagnoses why a brand is not first for its own name, freezes one fact sheet, checks every source against it and plans corroboration. It works in any agent that loads the open Agent Skills format: Claude Code and the Claude apps, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents (see [Use it with](#use-it-with)). An `AGENTS.md` copy covers other coding agents.
 
-> **See all 115 AI agents in Bhawesh Tibrewal's AI Crew:** [the crew hub](https://github.com/bhaweshtibrewal/xtarvrse-skills) · [the website with every agent](https://bhaweshtibrewal.com/ai-agents/)
+## What it does
+
+<h3>Rules out the simple cause first</h3>
+
+<img align="right" src="assets/row-1.svg" alt="Rules out the simple cause first: quoted from the worked example" width="470">
+
+It checks that the site is indexed before it blames the name, so you do not fix the wrong thing.
+
+<br clear="all">
+
+<h3>One fact sheet, frozen</h3>
+
+<img align="right" src="assets/row-2.svg" alt="One fact sheet, frozen: quoted from the worked example" width="470">
+
+Name, legal name, founding year and summary are agreed once. Every page and bio is checked against that sheet.
+
+<br clear="all">
+
+<h3>The next five places to be listed</h3>
+
+<img align="right" src="assets/row-3.svg" alt="The next five places to be listed: quoted from the worked example" width="470">
+
+It lists independent places where the exact name should appear, each with a draft and an owner.
+
+<br clear="all">
+
+<h3>Honest about how long it takes</h3>
+
+<img align="right" src="assets/row-4.svg" alt="Honest about how long it takes: quoted from the worked example" width="470">
+
+It says what can change this week and what only time and other people can bring.
+
+<br clear="all">
+
+**What it won't do:** building the JSON-LD graph or llms.txt (use the [SEO Implementation Engineer Agent](https://github.com/bhaweshtibrewal/seo-implementation-engineer-agent)) or monthly checks of what AI assistants say (use the [AI Visibility Analyst Agent](https://github.com/bhaweshtibrewal/ai-visibility-analyst-agent)).
+
+<details>
+<summary><b>Everything it does, in full</b></summary>
+
+It makes search engines and AI assistants sure which entity a brand name means:
+
+1. **Diagnose.** Runs the brand query the same way every time (signed out, one region, exact string, date, screenshot) and records rewrites and ranks.
+2. **Freeze the facts.** One fact sheet with the name, legal name, summary, founding date, profiles, former names and common misspellings.
+3. **Measure drift.** `entity_consistency.py` checks pages, bios and JSON-LD against the sheet and flags variants, known misspellings, former names, legal form drift and wrong years.
+4. **Fix and hand off.** Site fixes with the owner, the schema build handed to the SEO implementation member, profile drafts for a person to post.
+5. **Corroborate.** A ladder from owned profiles and registries to earned mentions, with knowledge bases gated on two independent published sources.
+6. **Self-setup.** On first use it reads `.crew/profile.md` and `.crew/brand-entity-specialist-agent.md`, detects what
+   it can and asks at most 5 questions with defaults (never a secret, never over your edits).
+
+It drafts. A person posts every public change.
+
+</details>
+
+<details>
+<summary><b>Repeat the runs on this page</b></summary>
+
+Every terminal on this page is a captured run of the files in this repo. Nothing in it was edited, long lines are only
+wrapped. To repeat them:
+
+```bash
+git clone https://github.com/bhaweshtibrewal/brand-entity-specialist-agent
+cd brand-entity-specialist-agent/examples
+python3 ../skills/brand-entity-specialist-agent/scripts/entity_consistency.py facts.json before/about.html before/bio.txt
+python3 ../skills/brand-entity-specialist-agent/scripts/entity_consistency.py facts.json after/about.html after/bio.txt
+```
+
+</details>
 
 ## Quick install
 
@@ -45,19 +113,8 @@ claude mcp add crew -- npx -y bhaweshtibrewal-crew
 
 Setup lines for other clients are in the [MCP server README](https://github.com/bhaweshtibrewal/bhaweshtibrewal-crew#readme).
 
-## What it does
-
-It makes search engines and AI assistants sure which entity a brand name means:
-
-1. **Diagnose.** Runs the brand query the same way every time (signed out, one region, exact string, date, screenshot) and records rewrites and ranks.
-2. **Freeze the facts.** One fact sheet with the name, legal name, summary, founding date, profiles, former names and common misspellings.
-3. **Measure drift.** `entity_consistency.py` checks pages, bios and JSON-LD against the sheet and flags variants, known misspellings, former names, legal form drift and wrong years.
-4. **Fix and hand off.** Site fixes with the owner, the schema build handed to the SEO implementation member, profile drafts for a person to post.
-5. **Corroborate.** A ladder from owned profiles and registries to earned mentions, with knowledge bases gated on two independent published sources.
-6. **Self-setup.** On first use it reads `.crew/profile.md` and `.crew/brand-entity-specialist-agent.md`, detects what
-   it can and asks at most 5 questions with defaults (never a secret, never over your edits).
-
-It drafts. A person posts every public change.
+<details>
+<summary><b>First run, how it works and the rules it follows</b></summary>
 
 ## First run
 
@@ -66,6 +123,29 @@ Install it and ask for a task. The first time, it looks for `.crew/profile.md` (
 project, asks at most 5 short questions with a default for each and shows what it will save before saving it. Say
 "skip" to use the defaults and get the task done now, or "reconfigure" later to change the answers. It never stores a
 secret (only the name of an environment variable) and never overwrites a line you edited.
+
+## How it works
+
+1. The skill is one folder: `skills/brand-entity-specialist-agent/SKILL.md` plus 4 reference files that load only when a step needs them.
+2. The agent loads it when a request matches the skill's description, or when it is asked for by name.
+3. It follows the written workflow step by step and asks only for what is missing.
+4. The skill is plain Markdown plus one standard-library Python script: no binary, no background process and no account.
+
+## Rules it follows
+
+From `SKILL.md`, word for word:
+
+- Work in short, plain sentences.
+- Ask only what you need. If the user gave enough, go ahead and say what you assumed.
+- Never invent facts, numbers or quotes. Every fact in the sheet must be true and provable.
+- You draft. A person creates or edits every public profile, listing, post and knowledge base entry.
+- Be honest about time. No file or setting fixes a weak entity overnight.
+- No fake reviews, bought mentions, link networks or self-written encyclopedia articles.
+
+</details>
+
+<details>
+<summary><b>When to use it and example prompts</b></summary>
 
 ## When to use it
 
@@ -91,23 +171,10 @@ Check our homepage, About page and these three profile bios against facts.json a
 Plan the next five independent places our exact name should appear, with draft text for each.
 ```
 
-## How it works
+</details>
 
-1. The skill is one folder: `skills/brand-entity-specialist-agent/SKILL.md` plus 4 reference files that load only when a step needs them.
-2. The agent loads it when a request matches the skill's description, or when it is asked for by name.
-3. It follows the written workflow step by step and asks only for what is missing.
-4. The skill is plain Markdown plus one standard-library Python script: no binary, no background process and no account.
-
-## Rules it follows
-
-From `SKILL.md`, word for word:
-
-- Work in short, plain sentences.
-- Ask only what you need. If the user gave enough, go ahead and say what you assumed.
-- Never invent facts, numbers or quotes. Every fact in the sheet must be true and provable.
-- You draft. A person creates or edits every public profile, listing, post and knowledge base entry.
-- Be honest about time. No file or setting fixes a weak entity overnight.
-- No fake reviews, bought mentions, link networks or self-written encyclopedia articles.
+<details>
+<summary><b>Use it with Claude, ChatGPT, Gemini, Codex, Cursor, GitHub Copilot and local agents</b></summary>
 
 ## Use it with
 
@@ -115,7 +182,7 @@ Brand Entity Specialist Agent is one folder in the open Agent Skills format (`sk
 
 | Where | How to add it | Docs |
 |---|---|---|
-| Claude Code | Run `/plugin marketplace add bhaweshtibrewal/xtarvrse-skills` then `/plugin install brand-entity-specialist-agent@xtarvrse-skills` or copy `skills/brand-entity-specialist-agent/` into `~/.claude/skills/` | [Skills](https://code.claude.com/docs/en/skills) |
+| Claude Code | Run `/plugin marketplace add bhaweshtibrewal/ai-agents` then `/plugin install brand-entity-specialist-agent@bhaweshtibrewal` or copy `skills/brand-entity-specialist-agent/` into `~/.claude/skills/` | [Skills](https://code.claude.com/docs/en/skills) |
 | Claude apps (web, desktop, mobile) | Zip `skills/brand-entity-specialist-agent/` and upload it as a skill, with code execution on | [Using skills](https://support.claude.com/en/articles/12512180-using-skills-in-claude) |
 | Claude API | Upload the folder with the Skills API (`/v1/skills`) | [Agent Skills](https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview) |
 | ChatGPT (Business, Enterprise, Healthcare and Edu) | Skills, then Add, then Upload from your computer | [Skills in ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt) |
@@ -138,15 +205,20 @@ mkdir -p ~/.agents/skills && cp -R brand-entity-specialist-agent/skills/brand-en
 
 Helper scripts run only where the agent can run code. The Gemini app and the Claude API give them no internet access.
 
+</details>
+
+<details>
+<summary><b>FAQ</b></summary>
+
 ## FAQ
 
 ### What is Brand Entity Specialist Agent?
 
-Brand Entity Specialist Agent is a free, open-source AI agent skill published as part of Xtarvrse Skills. It diagnoses why a brand is not first for its own name, freezes one fact sheet, checks every source against it and plans corroboration.
+Brand Entity Specialist Agent is a free, open-source AI agent skill published as part of Bhawesh Tibrewal's AI Crew. It diagnoses why a brand is not first for its own name, freezes one fact sheet, checks every source against it and plans corroboration.
 
 ### Is Brand Entity Specialist Agent a Claude skill?
 
-Yes. Brand Entity Specialist Agent is a Claude skill in the open Agent Skills format: Claude Code, the Claude apps and the Claude API all load `SKILL.md` folders. It also installs as a Claude Code plugin from the Xtarvrse marketplace.
+Yes. Brand Entity Specialist Agent is a Claude skill in the open Agent Skills format: Claude Code, the Claude apps and the Claude API all load `SKILL.md` folders. It also installs as a Claude Code plugin from the crew marketplace.
 
 ### Does Brand Entity Specialist Agent work with ChatGPT and Gemini?
 
@@ -168,13 +240,18 @@ Run `npx skills add bhaweshtibrewal/brand-entity-specialist-agent`. The other ro
 
 Yes. It is licensed under Apache-2.0, so it can be used, changed and shared, in commercial work too.
 
+</details>
+
+<details>
+<summary><b>Every install route</b></summary>
+
 ## Install
 
-### 1. From the Xtarvrse marketplace (all skills)
+### 1. From the crew marketplace (all agents)
 
 ```text
-/plugin marketplace add bhaweshtibrewal/xtarvrse-skills
-/plugin install brand-entity-specialist-agent@xtarvrse-skills
+/plugin marketplace add bhaweshtibrewal/ai-agents
+/plugin install brand-entity-specialist-agent@bhaweshtibrewal
 ```
 
 ### 2. From this repo alone
@@ -205,6 +282,11 @@ Copy `skills/brand-entity-specialist-agent/` into `.agents/skills/` (one project
 tool is under [Use it with](#use-it-with). An agent that does not load skills can follow `AGENTS.md`.
 
 Installer commands change between versions. If one fails, check it against your tool's docs.
+
+</details>
+
+<details>
+<summary><b>Repo layout and checks</b></summary>
 
 ## Repo layout
 
@@ -238,6 +320,8 @@ pip install skills-ref && agentskills validate skills/brand-entity-specialist-ag
 In CI the word list comes from the `CHECK_BANNED_WORDS` repo secret (the words themselves, one per line) and the
 allow list from the `CHECK_ALLOW_PATTERNS` repo secret (one pattern per line).
 
+</details>
+
 ## About the maker
 
 Built by **Bhawesh Tibrewal**, an AI entrepreneur helping the world adapt to AI. His ventures:
@@ -256,4 +340,4 @@ Apache License 2.0. See `LICENSE` and `NOTICE`. To cite this repo, use `CITATION
 
 Brand Entity Specialist Agent, Copyright 2026 Bhawesh Tibrewal.
 
-> **See all 115 AI agents in Bhawesh Tibrewal's AI Crew:** [the crew hub](https://github.com/bhaweshtibrewal/xtarvrse-skills) · [the website with every agent](https://bhaweshtibrewal.com/ai-agents/)
+> **See all 115 AI agents in Bhawesh Tibrewal's AI Crew:** [the crew hub](https://github.com/bhaweshtibrewal/ai-agents) · [the website with every agent](https://bhaweshtibrewal.com/ai-agents/)

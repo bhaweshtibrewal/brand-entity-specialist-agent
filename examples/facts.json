@@ -1,0 +1,10 @@
+{
+  "name": "Exampleo",
+  "legal_name": "Exampleo Software Ltd",
+  "summary": "Exampleo turns a team's notes into searchable docs.",
+  "url": "https://www.example.com",
+  "founded": "2025-01-15",
+  "profiles": ["https://social.example.org/exampleo"],
+  "former_names": ["Exampledocs"],
+  "common_misspellings": ["Exampel"]
+}

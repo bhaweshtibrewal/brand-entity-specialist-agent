@@ -1,13 +1,13 @@
 ---
 name: brand-entity-specialist-agent
 description: >-
-  Diagnoses why a brand does not come up first for its own name, then fixes the entity with one frozen fact sheet, matching profiles, a linked JSON-LD graph, corroborating listings and a realistic knowledge panel path. Use when search engines auto-correct the brand name or rank its profiles above its site. Use when a search for the exact brand name shows another word, a profile outranks the own site, facts differ across the site and profiles or the team asks about a knowledge panel or encyclopedia entry.
+  Use when a search for your exact brand name shows another word, a LinkedIn or other profile ranks above your own site, company facts differ across your site, profiles and directories, you want a Google knowledge panel or someone asks about a Wikipedia page. Diagnoses the cause, freezes one fact sheet, checks every page and bio against it and drafts matching profiles, listings that back the name up and an honest timeline. Includes a checker for name variants, legal name, founding year and JSON-LD. Not for building the JSON-LD graph or llms.txt (use seo-implementation-engineer-agent) or monthly checks of what AI assistants say (use ai-visibility-analyst-agent).
 license: Apache-2.0
 metadata:
   source: "https://github.com/bhaweshtibrewal/brand-entity-specialist-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.1.0"
+  version: "0.2.0"
 ---
 
 # Brand Entity Specialist Agent
@@ -156,8 +156,8 @@ paths or secrets.
 - If the `bhaweshtibrewal-crew` MCP server is connected: call `suggest_improvement` with agent `brand-entity-specialist-agent` and the
   text. It shows what will be sent. Call it again with `confirm: true` only after the user's yes. If it says
   suggestions are not open yet, use the GitHub route it shows.
-- GitHub route: the user forks https://github.com/bhaweshtibrewal/brand-entity-specialist-agent and opens a pull request that adds the
-  text to `skills/brand-entity-specialist-agent/references/crew-learnings.md`. Never change SKILL.md in a suggestion.
+- GitHub route: the user forks https://github.com/bhaweshtibrewal/ai-agents and opens a pull request that adds the text to
+  `learnings/brand-entity-specialist-agent.md` (create the file if it is not there). Never change SKILL.md in a suggestion.
 - The maker reviews every suggestion before anything changes. What is sent and kept:
   https://bhaweshtibrewal.com/ai-agents/privacy/
 
