@@ -23,13 +23,13 @@ The site is indexed (a site-only search shows 14 pages), so this is entity work,
 
 `python3 S/entity_consistency.py facts.json home.html about.html footer.html bio-network.txt bio-codehost.txt`
 
-Before: 6 mismatches. "ExampleO" in the footer, "Exampleo Software Limited" on the About page, founding year 2024 in one
-bio, an Organization name "Exampleo App" in the JSON-LD, "Exampledocs" still in the code host bio (warning).
+Before: 4 mismatches and 1 warning. "ExampleO" in the footer, "Exampleo Software Limited" on the About page, founding year 2024 in one
+bio, an Organization name "Exampleo App" in the JSON-LD (the four mismatches), and "Exampledocs" still in the code host bio (the warning).
 
 ## 4. Fix
 
 The fact sheet goes to the SEO Implementation Engineer Agent, which builds the JSON-LD graph and llms.txt from it.
-The owner fixes the footer and About page. A person updates both bios from the drafts. After: 0 mismatches.
+The owner fixes the footer and About page. A person updates both bios from the drafts. After: 0 mismatches and no warning.
 
 ## 5. Corroboration plan (next five)
 
