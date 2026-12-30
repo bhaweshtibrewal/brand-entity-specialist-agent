@@ -1,6 +1,6 @@
 {
   "description": "Brand Entity Specialist Agent: a free, open-source AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It diagnoses why a brand does not come up first for its own name, then fixes the entity with one frozen fact sheet, matching profiles, a linked JSON-LD graph. Apache-2.0.",
-  "homepage": "https://bhaweshtibrewal.github.io/xtarvrse-skills/brand-entity-specialist-agent/",
+  "homepage": "https://bhaweshtibrewal.com/ai-agents/brand-entity-specialist-agent/",
   "topics": [
     "entity-seo",
     "brand-serp",
