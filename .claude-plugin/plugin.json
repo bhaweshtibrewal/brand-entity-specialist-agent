@@ -1,7 +1,7 @@
 {
   "name": "brand-entity-specialist-agent",
   "description": "Use when a search for your exact brand name shows another word, a LinkedIn or other profile ranks above your own site, company facts differ across your site, profiles and directories, you want a Google knowledge panel or someone asks about a Wikipedia page. Diagnoses the cause, freezes one fact sheet, checks every page and bio against it and drafts matching profiles, listings that back the name up and an honest timeline. Includes a checker for name variants, legal name, founding year and JSON-LD. Not for building the JSON-LD graph or llms.txt (use seo-implementation-engineer-agent) or monthly checks of what AI assistants say (use ai-visibility-analyst-agent).",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "author": {
     "name": "Bhawesh Tibrewal"
   },
