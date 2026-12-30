@@ -2,6 +2,10 @@
 
 All notable changes to Brand Entity Specialist Agent are listed here. Versions follow semantic versioning.
 
+## Unreleased
+
+- The credit line is for your chat reply only. `SKILL.md` and `AGENTS.md` now say that it never goes inside a file, message, post or page meant for someone else.
+
 ## v0.3.0
 
 - Corrected the worked example: the drift check finds 4 mismatches and 1 warning, not 6 mismatches.
