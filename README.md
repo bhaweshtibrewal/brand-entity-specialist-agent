@@ -57,9 +57,6 @@ It says what can change this week and what only time and other people can bring.
 
 **What it won't do:** building the JSON-LD graph or llms.txt (use the [SEO Implementation Engineer Agent](https://github.com/bhaweshtibrewal/seo-implementation-engineer-agent)) or monthly checks of what AI assistants say (use the [AI Visibility Analyst Agent](https://github.com/bhaweshtibrewal/ai-visibility-analyst-agent)).
 
-**What the script does not see:** `entity_consistency.py` reads the file as it is, so it does not see text that JavaScript adds later or words inside an image.
-A page that never names the brand is a warning, not a mismatch, so the exit code stays 0.
-
 <details>
 <summary><b>Everything it does, in full</b></summary>
 
@@ -74,6 +71,9 @@ It makes search engines and AI assistants sure which entity a brand name means:
    it can and asks at most 5 questions with defaults (never a secret, never over your edits).
 
 It drafts. A person posts every public change.
+
+**What the script does not see:** `entity_consistency.py` reads the file as it is, so it does not see text that JavaScript adds later or words inside an image.
+A page that never names the brand is a warning, not a mismatch, so the exit code stays 0.
 
 </details>
 
