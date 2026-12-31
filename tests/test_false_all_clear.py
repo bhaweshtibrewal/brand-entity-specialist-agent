@@ -1,0 +1,84 @@
+"""Hard inputs that once crashed the check or gave a false "consistent"."""
+import contextlib
+import io
+import json
+import pathlib
+import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[1] / "skills" / "brand-entity-specialist-agent"
+sys.path.insert(0, str(ROOT / "scripts"))
+import entity_consistency as ec  # noqa: E402
+
+FACTS = {"name": "Exampleo", "legal_name": "Exampleo Pvt Ltd", "founded": 2021, "url": "https://www.example.com",
+         "common_misspellings": ["Exampel", "Exam pleo"], "former_names": "Olddocs"}
+
+
+def run(page, facts=FACTS, *more):
+    with tempfile.TemporaryDirectory() as d:
+        f, p = pathlib.Path(d, "f.json"), pathlib.Path(d, "p.html")
+        f.write_bytes(facts if isinstance(facts, bytes) else json.dumps(facts).encode())
+        p.write_bytes(page if isinstance(page, bytes) else page.encode("utf-8"))
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = ec.main([str(f), str(p), *more, "--no-summary"])
+        return code, out.getvalue()
+
+
+def bad(page, words, facts=FACTS):
+    code, text = run(page, facts)
+    assert code == 1 and words in text, (page, text)
+
+
+def test_founding_year_as_a_number_or_in_words():
+    for founded in (2021, "2021", "2021-05-01", "May 2021"):
+        facts = dict(FACTS, founded=founded)
+        assert run("<p>Exampleo, founded in 2021</p>", facts)[0] == 0, run("<p>Exampleo, founded in 2021</p>", facts)[1]
+        bad("<p>Exampleo, founded in 2019</p>", "says 2021", facts)
+    bad("<p>Exampleo. Founded on January 15, 2019</p>", "says 2021")
+    bad('<p>Exampleo</p><script type="application/ld+json">{"@type":"Organization","foundingDate":"2019-01-01"}</script>', "foundingDate")
+    assert run("<p>Exampleo</p>", dict(FACTS, founded="soon"))[0] == 2
+
+
+def test_a_page_without_text_is_not_consistent():
+    for page in ("", "<html><script>var x = 1</script><div id='root'></div></html>"):
+        code, text = run(page)
+        assert code == 2 and "nothing was checked" in text and "consistent" not in text, (page, text)
+    with tempfile.TemporaryDirectory() as d:
+        good = pathlib.Path(d, "g.html")
+        good.write_text("<p>Exampleo</p>", encoding="utf-8")
+        code, text = run("", FACTS, str(good))
+        assert code == 1 and "ERROR" in text and "g.html: consistent" in text, text
+
+
+def test_misspelling_in_any_case_over_a_line_and_in_meta():
+    for page in ("<p>Exampleo and exampel</p>", "<p>Exampleo, EXAMPEL</p>", "<p>Exampleo Exam\npleo</p>",
+                 '<p>Exampleo</p><meta name="description" content="Exampel docs">', '<p>Exampleo</p><img alt="Exampel logo">'):
+        bad(page, "known misspelling")
+
+
+def test_one_text_where_a_list_belongs():
+    code, text = run("<p>Exampleo, once Olddocs. O l d</p>")
+    assert code == 0 and "former name 'Olddocs'" in text and text.count("WARN") == 1, text
+
+
+def test_legal_name_with_two_forms():
+    bad("<p>Exampleo Private Limited</p>", "'private limited'")
+    bad("<p>Exampleo\n Pvt. Limited</p>", "'pvt limited'")
+    assert run("<p>Exampleo Pvt. Ltd.</p>")[0] == 0
+
+
+def test_name_with_codes_in_the_page():
+    code, text = run("<p>Ex &amp;\n Co</p>", {"name": "Ex & Co"})
+    assert code == 0 and "consistent" in text, text
+    assert run("<p>Ex &amp; Co, not Ex Co</p>", {"name": "Ex & Co"})[0] == 1
+
+
+def test_odd_json_ld_does_not_crash():
+    bad('<p>Exampleo</p><script type="application/ld+json">{"@type":["NewsMediaOrganization",3],"name":["A"],"url":{"a":1},"sameAs":[null]}</script>', "not one text")
+
+
+def test_fact_sheet_with_a_mark_or_broken():
+    assert run("<p>Exampleo</p>", json.dumps(FACTS).encode("utf-8-sig"))[0] == 0
+    for facts in (b"", b"{", b"[]", b'{"name": " "}'):
+        assert run("<p>Exampleo</p>", facts)[0] == 2, facts

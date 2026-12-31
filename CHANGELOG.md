@@ -2,6 +2,18 @@
 
 All notable changes to Brand Entity Specialist Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.1
+
+Fixes to `entity_consistency.py`. Some of these gave a false "consistent", so run it again on pages you passed before.
+
+- Fixed: an empty page, or a page whose text is built by JavaScript, was "consistent". It is an error now, and exit 2 when no source could be checked.
+- Fixed: `founded: 2021` written as a number crashed the check. A date with a day in it (January 15, 2019) and `foundingDate` in JSON-LD are compared too.
+- Fixed: a known misspelling was missed in lower case, over a line break, in the meta description, in the social title and in image alt text.
+- Fixed: a legal name with two forms ("Pvt Ltd" against "Private Limited") passed.
+- Fixed: a single text where the fact sheet needs a list was read letter by letter.
+- Fixed: a name with `&` was not found on a page that writes `&amp;`.
+- Fixed: a fact sheet with a byte order mark and unusual JSON-LD values crashed the check.
+
 ## v0.5.0
 
 - When a task belongs to another agent and the crew's MCP server is not connected, this agent names the one that fits and asks before it opens anything. It never follows a web page.

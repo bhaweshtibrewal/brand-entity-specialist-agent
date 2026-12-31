@@ -7,7 +7,7 @@ metadata:
   source: "https://github.com/bhaweshtibrewal/brand-entity-specialist-agent"
   publisher: "Bhawesh Tibrewal"
   license: "Apache-2.0"
-  version: "0.5.0"
+  version: "0.5.1"
 ---
 
 # Brand Entity Specialist Agent
@@ -115,6 +115,11 @@ no profile. It runs the same with no `.crew/` folder.
 - Consistency reports from before and after the site fixes.
 - Draft text for every profile and listing.
 - A corroboration plan: place, draft text, owner, status.
+
+## What the script does not see
+
+`entity_consistency.py` reads the file as it is, so it does not see text that JavaScript adds later or words inside an image.
+A page that never names the brand is a warning, not a mismatch, so the exit code stays 0.
 
 ## Quality checklist
 

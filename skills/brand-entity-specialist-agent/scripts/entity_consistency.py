@@ -14,11 +14,14 @@ What it checks in each source:
     jsonld      each Organization node keeps the frozen name, url plus logo; sameAs holds only known profiles
     founded     a founding year that differs from the fact sheet
     misspelled  any spelling listed in common_misspellings (MISMATCH) or any former_names still in use (WARN)
-Exit code 1 when any MISMATCH is found.
+Text a reader meets outside the page body counts too: title, meta description, social title and image alt text.
+A source without readable text is an ERROR, because nothing in it could be compared.
+Exit code 0 no mismatch, 1 a MISMATCH or an ERROR, 2 when no source at all could be checked.
 """
 from __future__ import annotations
 
 import argparse
+import html
 import json
 import re
 import sys
@@ -29,12 +32,32 @@ LEGAL_FORMS = [("ltd", "limited"), ("inc", "incorporated"), ("llc", "limited lia
                ("pvt", "private"), ("co", "company"), ("corp", "corporation")]
 
 
+META = re.compile(r"(?is)<meta\b[^>]*\b(?:name|property)\s*=\s*[\"'](?:og:|twitter:)?(?:title|description|site_name|site|image:alt|application-name|author)[\"'][^>]*>")
+ATTR = re.compile(r"(?is)\b(?:alt|aria-label)\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
+CONTENT = re.compile(r"(?is)\bcontent\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
+
+
+def read_text(path) -> str:
+    """UTF-8 with or without a byte order mark, or UTF-16 with one."""
+    raw = Path(path).read_bytes()
+    return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", errors="replace")
+
+
+def as_list(value) -> list:
+    """One text where a list belongs counts as a list of one, never as a list of letters."""
+    return [value] if isinstance(value, str) else [v for v in value or [] if isinstance(v, str)]
+
+
+def fold(text: str) -> str:
+    return " ".join(text.split())
+
+
 def load_source(ref: str, fetch: bool) -> str:
     if fetch and ref.startswith(("http://", "https://")):
         req = urllib.request.Request(ref, headers={"User-Agent": "entity-consistency/0.1"})
         with urllib.request.urlopen(req, timeout=15) as res:
             return res.read(2_000_000).decode("utf-8", "replace")
-    return Path(ref).read_text(encoding="utf-8", errors="replace")
+    return read_text(ref)
 
 
 def squash(s: str) -> str:
@@ -43,8 +66,10 @@ def squash(s: str) -> str:
 
 def visible_text(text: str) -> str:
     """Drop scripts, tags, URLs and domain names so only readable words are compared."""
-    text = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>", " ", text)
-    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>|<!--.*?-->", " ", text)
+    said = [m for tag in META.findall(text) for m in CONTENT.findall(tag)] + ATTR.findall(text)
+    text = re.sub(r"<[^>]+>", " ", text) + "".join(f"\n{a or b}\n" for a, b in said)
+    text = html.unescape(text)
     text = re.sub(r"https?://\S+", " ", text)
     return re.sub(r"\b[\w-]+(\.[\w-]+)*\.[a-z]{2,}\b", " ", text)
 
@@ -52,15 +77,19 @@ def visible_text(text: str) -> str:
 def name_findings(text: str, name: str) -> list[tuple]:
     out = []
     words = visible_text(text)
-    exact = len(re.findall(r"(?<![\w])" + re.escape(name) + r"(?![\w])", words))
-    tokens = re.findall(r"[A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9]|[A-Za-z0-9]", words)
+    exact = len(re.findall(r"(?<![\w])" + re.escape(fold(name)) + r"(?![\w])", fold(words)))
+    word = r"[A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9]|[A-Za-z0-9]"
+    tokens = re.findall(word, words)
+    bare, seen_bare = " ".join(re.findall(word, name)), 0  # "Ex & Co" is read as "Ex Co"
     size = max(1, len(name.split()))
     near = set()
     for n in {size, size + 1, max(1, size - 1)}:
         for i in range(len(tokens) - n + 1):
             cand = " ".join(tokens[i:i + n])
             if squash(cand) == squash(name) and cand != name:
-                near.add(cand)
+                seen_bare += cand == bare
+                if cand != bare or seen_bare > exact:
+                    near.add(cand)
     if exact == 0 and not near:
         out.append(("WARN", "name", f"exact name {name!r} not found"))
     for variant in sorted(near):
@@ -75,17 +104,23 @@ def name_findings(text: str, name: str) -> list[tuple]:
 def legal_findings(text: str, legal: str) -> list[tuple]:
     if not legal:
         return []
-    out = []
-    base = re.sub(r"[.,]", "", legal.lower())
-    for short, long in LEGAL_FORMS:
-        uses_short = re.search(r"\b" + short + r"\b", base)
-        uses_long = long in base
-        other = long if uses_short else (short if uses_long else None)
-        if other is None:
-            continue
-        stem = re.sub(r"\b(" + short + "|" + long + r")\b\.?", "", base).strip()
-        if stem and re.search(re.escape(stem) + r"[\s,]+" + re.escape(other) + r"\b", text.lower()):
-            out.append(("MISMATCH", "legal", f"legal form {other!r} used; frozen legal name is {legal!r}"))
+    canon = {long: short for short, long in LEGAL_FORMS} | {short: short for short, _ in LEGAL_FORMS}
+    forms = "|".join(sorted(map(re.escape, canon), key=len, reverse=True))
+
+    def tokens(part):
+        return re.findall(rf"\b(?:{forms})\b", part)
+
+    base = fold(re.sub(r"[.,]", " ", legal.lower()))
+    tail = re.search(rf"(?:\s(?:{forms}))+$", base)
+    if not tail or not base[:tail.start()].strip():
+        return []
+    frozen, stem, seen, out = tokens(tail.group(0)), base[:tail.start()].strip(), set(), []
+    page = fold(re.sub(r"[.,]", " ", html.unescape(re.sub(r"<[^>]+>", " ", text) + " " + text).lower()))
+    for m in re.finditer(rf"(?<!\w){re.escape(stem)}((?:\s(?:{forms})\b)+)", page):
+        used = tokens(m.group(1))[:len(frozen)]
+        if used != frozen and [canon[t] for t in used] == [canon[t] for t in frozen] and tuple(used) not in seen:
+            seen.add(tuple(used))
+            out.append(("MISMATCH", "legal", f"legal form {' '.join(used)!r} used; frozen legal name is {legal!r}"))
     return out
 
 
@@ -110,15 +145,23 @@ def jsonld_nodes(text: str) -> list[dict]:
 
 def jsonld_findings(text: str, facts: dict) -> list[tuple]:
     out = []
-    profiles = {p.rstrip("/").lower() for p in facts.get("profiles", [])}
+    profiles = {p.rstrip("/").lower() for p in as_list(facts.get("profiles"))}
     for node in jsonld_nodes(text):
         if node.get("__error__"):
             out.append(("MISMATCH", "jsonld", "a JSON-LD block does not parse"))
             continue
         types = node.get("@type")
         types = types if isinstance(types, list) else [types]
-        if not any(t in ("Organization", "Corporation", "LocalBusiness", "OnlineBusiness") for t in types):
+        if not any(isinstance(t, str) and t.endswith(("Organization", "Corporation", "Business")) for t in types):
             continue
+        node = {k: v for k, v in node.items() if v is not None}
+        for key in ("name", "url"):
+            if key in node and not isinstance(node[key], str):
+                out.append(("MISMATCH", "jsonld", f"Organization {key} is not one text: {str(node.pop(key))[:60]}"))
+        founded = re.search(r"(?:19|20)\d\d", str(node.get("foundingDate", "")))
+        fixed = founded_year(facts.get("founded"))
+        if founded and fixed and founded.group(0) != fixed:
+            out.append(("MISMATCH", "founded", f"foundingDate {node['foundingDate']!r} but the fact sheet says {fixed}"))
         if node.get("name") and node["name"] != facts["name"]:
             out.append(("MISMATCH", "jsonld", f"Organization name {node['name']!r} differs from {facts['name']!r}"))
         if node.get("url") and facts.get("url") and node["url"].rstrip("/") != facts["url"].rstrip("/"):
@@ -127,19 +170,24 @@ def jsonld_findings(text: str, facts: dict) -> list[tuple]:
         logo = logo.get("url") if isinstance(logo, dict) else logo
         if logo and facts.get("logo") and logo != facts["logo"]:
             out.append(("WARN", "jsonld", f"logo {logo!r} differs from the frozen logo"))
-        same = node.get("sameAs", [])
-        for link in ([same] if isinstance(same, str) else same):
+        for link in as_list(node.get("sameAs")):
             if link.rstrip("/").lower() not in profiles:
                 out.append(("MISMATCH", "jsonld", f"sameAs {link!r} is not in the fact sheet's profiles"))
     return out
 
 
-def founded_findings(text: str, founded: str) -> list[tuple]:
-    if not founded:
+def founded_year(founded) -> str:
+    """The year in 2021, "2021", "2021-01-15" or "January 2021"."""
+    m = re.search(r"(?<!\d)(?:19|20)\d\d(?!\d)", str(founded or ""))
+    return m.group(0) if m else ""
+
+
+def founded_findings(text: str, founded) -> list[tuple]:
+    year = founded_year(founded)
+    if not year:
         return []
-    year = founded[:4]
     out = []
-    for m in re.finditer(r"(?i)(founded|established|since|started)\D{0,12}((?:19|20)\d\d)", text):
+    for m in re.finditer(r"(?i)(founded|established|since|started)(?:\D|\d{1,2}(?=\D)){0,20}?((?:19|20)\d\d)(?!\d)", text):
         if m.group(2) != year:
             out.append(("MISMATCH", "founded", f"{m.group(0)!r} but the fact sheet says {year}"))
     return out
@@ -148,11 +196,12 @@ def founded_findings(text: str, founded: str) -> list[tuple]:
 def misspelling_findings(text: str, facts: dict) -> list[tuple]:
     """Known misspellings are mismatches. Former names are warnings: fine on a history page, not in a bio."""
     out = []
-    words = visible_text(text)
-    for wrong in facts.get("common_misspellings", []):
-        if wrong and re.search(r"(?<![\w])" + re.escape(wrong) + r"(?![\w])", words):
+    words = fold(visible_text(text))
+    for wrong in map(fold, as_list(facts.get("common_misspellings"))):
+        case = 0 if wrong.lower() == facts["name"].lower() else re.I  # a wrong case of the right name needs its exact case
+        if wrong and re.search(r"(?<![\w])" + re.escape(wrong) + r"(?![\w])", words, case):
             out.append(("MISMATCH", "misspelled", f"known misspelling {wrong!r} (frozen: {facts['name']!r})"))
-    for old in facts.get("former_names", []):
+    for old in map(fold, as_list(facts.get("former_names"))):
         if old and re.search(r"(?<![\w])" + re.escape(old) + r"(?![\w])", words):
             out.append(("WARN", "former", f"former name {old!r} still used; fine only where the history is explained"))
     return out
@@ -165,7 +214,7 @@ def check(text: str, facts: dict, wants_summary: bool) -> list[tuple]:
     out += founded_findings(text, facts.get("founded", ""))
     out += misspelling_findings(text, facts)
     summary = facts.get("summary", "")
-    if wants_summary and summary and " ".join(summary.split()) not in " ".join(text.split()):
+    if wants_summary and summary and fold(summary) not in fold(text) and fold(summary) not in fold(visible_text(text)):
         out.append(("WARN", "summary", "the frozen one-line summary is not used word for word"))
     return out
 
@@ -177,11 +226,18 @@ def main(argv=None) -> int:
     ap.add_argument("--fetch", action="store_true", help="allow http(s) sources to be fetched (read-only)")
     ap.add_argument("--no-summary", action="store_true", help="do not require the one-line summary in each source")
     a = ap.parse_args(argv)
-    facts = json.loads(Path(a.facts).read_text(encoding="utf-8"))
-    if not facts.get("name"):
+    try:
+        facts = json.loads(read_text(a.facts))
+    except (OSError, ValueError) as err:
+        print(f"nothing was checked: the fact sheet cannot be read: {err}", file=sys.stderr)
+        return 2
+    if not isinstance(facts, dict) or not isinstance(facts.get("name"), str) or not facts["name"].strip():
         print("the fact sheet needs at least a name", file=sys.stderr)
         return 2
-    mismatches = 0
+    if facts.get("founded") and not founded_year(facts["founded"]):
+        print(f"nothing was checked: founded {facts['founded']!r} holds no year", file=sys.stderr)
+        return 2
+    mismatches = checked = 0
     for ref in a.sources:
         try:
             text = load_source(ref, a.fetch)
@@ -189,11 +245,19 @@ def main(argv=None) -> int:
             print(f"ERROR     {ref}: {type(err).__name__}: {err}")
             mismatches += 1
             continue
+        if not visible_text(text).strip():
+            print(f"ERROR     {ref}: no readable text, so nothing was compared (a page built by JavaScript has none in its file)")
+            mismatches += 1
+            continue
+        checked += 1
         found = check(text, facts, not a.no_summary)
         print(f"== {ref}: " + ("consistent" if not found else f"{len(found)} findings"))
         for level, area, msg in found:
             print(f"{level:9} {area:8} {msg}")
             mismatches += level == "MISMATCH"
+    if not checked:
+        print("nothing was checked: no source could be read")
+        return 2
     print(f"{mismatches} mismatches")
     return 1 if mismatches else 0
 
