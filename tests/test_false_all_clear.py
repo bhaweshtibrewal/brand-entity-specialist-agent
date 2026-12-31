@@ -82,3 +82,64 @@ def test_fact_sheet_with_a_mark_or_broken():
     assert run("<p>Exampleo</p>", json.dumps(FACTS).encode("utf-8-sig"))[0] == 0
     for facts in (b"", b"{", b"[]", b'{"name": " "}'):
         assert run("<p>Exampleo</p>", facts)[0] == 2, facts
+
+
+@contextlib.contextmanager
+def server(answers):
+    """A web server on this machine. answers: path -> (status, headers, body). Gives its address and the paths it was asked for."""
+    import http.server
+    import threading
+    asked = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            status, headers, body = answers.get(self.path, (404, {}, ""))
+            self.send_response(status)
+            for k, v in headers.items():
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body.encode("utf-8"))
+
+        def log_message(self, *args):
+            pass
+
+    srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        yield f"http://127.0.0.1:{srv.server_port}", asked
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
+
+def test_a_redirect_to_another_host_is_an_error_and_not_followed():
+    with server({"/private": (200, {}, "Exampleo inside")}) as (inside, asked):
+        far = inside.replace("127.0.0.1", "localhost") + "/private"
+        with server({"/": (302, {"Location": far}, ""), "/a": (302, {"Location": "/b"}, ""), "/b": (200, {}, "Exampleo")}) as (at, _):
+            with tempfile.TemporaryDirectory() as d:
+                f = pathlib.Path(d, "f.json")
+                f.write_text(json.dumps(FACTS))
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out):
+                    code = ec.main([str(f), "--fetch", "--no-summary", at + "/", at + "/a"])
+    said = out.getvalue()
+    assert code == 1 and asked == [] and f"sends you on to '{far}'" in said and f"== {at}/a: consistent" in said, said
+
+
+def test_a_hostile_page_costs_no_extra_time():
+    import time
+    start = time.perf_counter()
+    for piece in ("<!--", "<script ", "<a", "<", "<meta ", "<meta name=", "a-", "a.", "a-a.", "<script application/ld+json ", "alt=", "content='"):
+        page = piece * (300_000 // len(piece))
+        ec.check(page, FACTS, True)
+        ec.check(page + ">", FACTS, True)
+    assert time.perf_counter() - start < 60, time.perf_counter() - start
+    run('<p>Exampleo</p><script type="application/ld+json">' + "[" * 200_000 + "</script>")
+
+
+def test_text_is_still_cut_the_same_way():
+    page = ("<!-- no --><script>no()</script><meta property='og:title' content='Yes one'><meta content=\"Yes two\" name=\"description\">"
+            "<meta name='viewport' content='no'><img alt='Yes three'> Yes <!-- four see www.no-no.example.com or no.example")
+    said = " ".join(ec.visible_text(page).split())
+    assert said.count("Yes") == 4 and "no" not in said, said

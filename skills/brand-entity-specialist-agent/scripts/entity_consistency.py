@@ -15,7 +15,8 @@ What it checks in each source:
     founded     a founding year that differs from the fact sheet
     misspelled  any spelling listed in common_misspellings (MISMATCH) or any former_names still in use (WARN)
 Text a reader meets outside the page body counts too: title, meta description, social title and image alt text.
-A source without readable text is an ERROR, because nothing in it could be compared.
+A source without readable text is an ERROR, because nothing in it could be compared. So is a page that sends you on to
+another host: give that address yourself if it is yours.
 Exit code 0 no mismatch, 1 a MISMATCH or an ERROR, 2 when no source at all could be checked.
 """
 from __future__ import annotations
@@ -25,14 +26,16 @@ import html
 import json
 import re
 import sys
+import urllib.error
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlsplit
 
 LEGAL_FORMS = [("ltd", "limited"), ("inc", "incorporated"), ("llc", "limited liability company"),
                ("pvt", "private"), ("co", "company"), ("corp", "corporation")]
 
 
-META = re.compile(r"(?is)<meta\b[^>]*\b(?:name|property)\s*=\s*[\"'](?:og:|twitter:)?(?:title|description|site_name|site|image:alt|application-name|author)[\"'][^>]*>")
+META = re.compile(r"(?is)\b(?:name|property)\s*=\s*[\"'](?:og:|twitter:)?(?:title|description|site_name|site|image:alt|application-name|author)[\"']")
 ATTR = re.compile(r"(?is)\b(?:alt|aria-label)\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
 CONTENT = re.compile(r"(?is)\bcontent\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
 
@@ -52,10 +55,21 @@ def fold(text: str) -> str:
     return " ".join(text.split())
 
 
+class SameHost(urllib.request.HTTPRedirectHandler):
+    """Follow a redirect only on the host the user typed, with or without www."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        old, new = urlsplit(req.full_url), urlsplit(newurl)
+        same = (old.hostname or "").removeprefix("www.") == (new.hostname or "").removeprefix("www.")
+        if new.scheme not in ("http", "https") or not same or new.port not in (None, 80, 443, old.port):
+            raise urllib.error.URLError(f"the page sends you on to {newurl[:200]!r}. Give that address yourself if it is yours")
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def load_source(ref: str, fetch: bool) -> str:
     if fetch and ref.startswith(("http://", "https://")):
         req = urllib.request.Request(ref, headers={"User-Agent": "entity-consistency/0.1"})
-        with urllib.request.urlopen(req, timeout=15) as res:
+        with urllib.request.build_opener(SameHost).open(req, timeout=15) as res:
             return res.read(2_000_000).decode("utf-8", "replace")
     return read_text(ref)
 
@@ -64,14 +78,38 @@ def squash(s: str) -> str:
     return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
+def without_blocks(text, names):
+    """The page without comments and without these elements. It is read once from start to end, so a page full of
+    openings that never end costs no extra time. One without an end stays in."""
+    out, at, endless = [], 0, set()
+    for m in re.finditer(rf"(?i)<({names})\b|<!--", text):
+        kind = (m.group(1) or "").lower()
+        if m.start() < at or kind in endless:
+            continue
+        end = re.compile(rf"(?i)</{kind}\s*>" if kind else "-->").search(text, m.end())
+        if end:
+            out += [text[at:m.start()], " "]
+            at = end.end()
+        else:
+            endless.add(kind)
+    return "".join(out) + text[at:]
+
+
+def replace_tags(pattern, new, text):
+    """re.sub for tags. Nothing after the last > can be a tag, so that part is not searched."""
+    end = text.rfind(">") + 1
+    return re.sub(pattern, new, text[:end]) + text[end:]
+
+
 def visible_text(text: str) -> str:
     """Drop scripts, tags, URLs and domain names so only readable words are compared."""
-    text = re.sub(r"(?is)<(script|style)[^>]*>.*?</\1>|<!--.*?-->", " ", text)
-    said = [m for tag in META.findall(text) for m in CONTENT.findall(tag)] + ATTR.findall(text)
-    text = re.sub(r"<[^>]+>", " ", text) + "".join(f"\n{a or b}\n" for a, b in said)
+    text = without_blocks(text, "script|style")
+    metas = re.findall(r"(?i)<meta\b[^>]*>", text[:text.rfind(">") + 1])
+    said = [m for tag in metas if META.search(tag) for m in CONTENT.findall(tag)] + ATTR.findall(text)
+    text = replace_tags(r"<[^>]+>", " ", text) + "".join(f"\n{a or b}\n" for a, b in said)
     text = html.unescape(text)
     text = re.sub(r"https?://\S+", " ", text)
-    return re.sub(r"\b[\w-]+(\.[\w-]+)*\.[a-z]{2,}\b", " ", text)
+    return re.sub(r"(?<![\w-])[\w-]{1,63}(?:\.[\w-]{1,63}){0,5}\.[a-z]{2,63}\b", " ", text)
 
 
 def name_findings(text: str, name: str) -> list[tuple]:
@@ -115,7 +153,7 @@ def legal_findings(text: str, legal: str) -> list[tuple]:
     if not tail or not base[:tail.start()].strip():
         return []
     frozen, stem, seen, out = tokens(tail.group(0)), base[:tail.start()].strip(), set(), []
-    page = fold(re.sub(r"[.,]", " ", html.unescape(re.sub(r"<[^>]+>", " ", text) + " " + text).lower()))
+    page = fold(re.sub(r"[.,]", " ", html.unescape(replace_tags(r"<[^>]+>", " ", text) + " " + text).lower()))
     for m in re.finditer(rf"(?<!\w){re.escape(stem)}((?:\s(?:{forms})\b)+)", page):
         used = tokens(m.group(1))[:len(frozen)]
         if used != frozen and [canon[t] for t in used] == [canon[t] for t in frozen] and tuple(used) not in seen:
@@ -124,12 +162,27 @@ def legal_findings(text: str, legal: str) -> list[tuple]:
     return out
 
 
+def jsonld_blocks(text: str) -> list[str]:
+    out, at = [], 0
+    for m in re.finditer(r"(?i)<script\b", text):
+        if m.start() < at:
+            continue
+        start = text.find(">", m.end()) + 1
+        end = re.compile(r"(?i)</script\s*>").search(text, start) if start else None
+        if not end:
+            break
+        if "application/ld+json" in text[m.end():start].lower():
+            out.append(text[start:end.start()])
+        at = end.end()
+    return out
+
+
 def jsonld_nodes(text: str) -> list[dict]:
     nodes = []
-    for block in re.findall(r"<script[^>]+application/ld\+json[^>]*>(.*?)</script>", text, re.S | re.I):
+    for block in jsonld_blocks(text):
         try:
             data = json.loads(block)
-        except ValueError:
+        except (ValueError, RecursionError):
             nodes.append({"__error__": True})
             continue
         stack = [data]

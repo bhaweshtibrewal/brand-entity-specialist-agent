@@ -2,6 +2,14 @@
 
 All notable changes to Brand Entity Specialist Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.2
+
+Fixes to `entity_consistency.py`.
+
+- Fixed: with `--fetch` a page could send the check on to any other host, also inside your own network. The result then stood under the address you gave. That is now an ERROR that names the new address. With or without `www.` counts as the same host.
+- Fixed: a page with many comments, tags or hyphens that never end could keep the check busy without an end.
+- Fixed: a broken JSON-LD block with very many brackets crashed the run. It is a MISMATCH like any other block that does not parse.
+
 ## v0.5.1
 
 Fixes to `entity_consistency.py`. Some of these gave a false "consistent", so run it again on pages you passed before.
