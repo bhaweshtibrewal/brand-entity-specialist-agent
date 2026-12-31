@@ -2,7 +2,7 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/header-dark.png">
-  <img src="assets/header-light.png" alt="Brand Entity Specialist Agent: Make your brand the first answer for its own name. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
+  <img src="assets/header-light.png" alt="Brand Entity Specialist Agent: Find out why you are not first for your own name and what to fix. A free, open-source AI agent by Bhawesh Tibrewal." width="100%">
 </picture>
 
 # Brand Entity Specialist Agent: AI agent skill
