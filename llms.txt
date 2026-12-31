@@ -1,6 +1,6 @@
 # Brand Entity Specialist Agent
 
-> Brand Entity Specialist Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. It diagnoses why a brand does not come up first for its own name, then fixes the entity with one frozen fact sheet, matching profiles, a linked JSON-LD graph, corroborating listings and a realistic knowledge panel. Free under Apache-2.0.
+> Brand Entity Specialist Agent: an AI agent skill for Claude, ChatGPT, Gemini, Codex, Cursor and GitHub Copilot. Find out why you are not first for your own name and what to fix. Diagnoses the cause, freezes one fact sheet, checks every page and bio against it and drafts matching profiles, listings that back the name up and an honest timeline. Includes a checker for name variants, legal name, founding year and JSON-LD. Free under Apache-2.0.
 
 Brand Entity Specialist Agent is part of Bhawesh Tibrewal's AI Crew (https://github.com/bhaweshtibrewal/ai-agents).
 Made by Bhawesh Tibrewal. Source: https://github.com/bhaweshtibrewal/brand-entity-specialist-agent. Apache-2.0. See NOTICE.
