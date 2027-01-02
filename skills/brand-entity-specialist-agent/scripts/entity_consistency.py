@@ -35,15 +35,28 @@ LEGAL_FORMS = [("ltd", "limited"), ("inc", "incorporated"), ("llc", "limited lia
                ("pvt", "private"), ("co", "company"), ("corp", "corporation")]
 
 
-META = re.compile(r"(?is)\b(?:name|property)\s*=\s*[\"'](?:og:|twitter:)?(?:title|description|site_name|site|image:alt|application-name|author)[\"']")
-ATTR = re.compile(r"(?is)\b(?:alt|aria-label)\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
-CONTENT = re.compile(r"(?is)\bcontent\s*=\s*(?:\"([^\"]*)\"|'([^']*)')")
+SAID = r"(?:og:|twitter:)?(?:title|description|site_name|site|image:alt|application-name|author)"
+META = re.compile(rf"(?is)\b(?:name|property)\s*=\s*(?:[\"']{SAID}[\"']|{SAID}(?=[\s/>]))")  # a built page often has no quotes
+ATTR = re.compile(r"(?is)\b(?:alt|aria-label)\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'>]+))")
+CONTENT = re.compile(r"(?is)\bcontent\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'>]+))")
+MAX = 2_000_000  # bytes of a fetched page
+STRICT = {"inc", "incorporated", "ltd", "llc", "pvt", "corp", "corporation"}  # "company" and "limited" are ordinary words too
+
+
+def decode(raw) -> str:
+    """UTF-8 with or without a byte order mark, UTF-16 with one or the older Windows letters."""
+    if raw[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return raw.decode("utf-16", errors="replace")
+    if raw[:4] in (b"PK\x03\x04", b"%PDF") or b"\0" in raw:
+        raise ValueError("not a text file. Save its text as .txt or .html and check that")
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("cp1252", errors="replace")
 
 
 def read_text(path) -> str:
-    """UTF-8 with or without a byte order mark, or UTF-16 with one."""
-    raw = Path(path).read_bytes()
-    return raw.decode("utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", errors="replace")
+    return decode(Path(path).read_bytes())
 
 
 def as_list(value) -> list:
@@ -53,6 +66,11 @@ def as_list(value) -> list:
 
 def fold(text: str) -> str:
     return " ".join(text.split())
+
+
+def solid(text: str) -> str:
+    """Without any space: a bold word leaves a space before the comma after it."""
+    return "".join(text.split())
 
 
 class SameHost(urllib.request.HTTPRedirectHandler):
@@ -70,7 +88,10 @@ def load_source(ref: str, fetch: bool) -> str:
     if fetch and ref.startswith(("http://", "https://")):
         req = urllib.request.Request(ref, headers={"User-Agent": "entity-consistency/0.1"})
         with urllib.request.build_opener(SameHost).open(req, timeout=15) as res:
-            return res.read(2_000_000).decode("utf-8", "replace")
+            raw = res.read(MAX + 1)
+        if len(raw) > MAX:
+            raise ValueError(f"the page is over {MAX:,} bytes, so it was not read. Save the part you need as a file")
+        return decode(raw)
     return read_text(ref)
 
 
@@ -101,20 +122,20 @@ def replace_tags(pattern, new, text):
     return re.sub(pattern, new, text[:end]) + text[end:]
 
 
-def visible_text(text: str) -> str:
-    """Drop scripts, tags, URLs and domain names so only readable words are compared."""
+def visible_text(text: str, keep=()) -> str:
+    """Drop scripts, tags, URLs and domain names so only readable words are compared. A domain in `keep` is a name and stays."""
     text = without_blocks(text, "script|style")
     metas = re.findall(r"(?i)<meta\b[^>]*>", text[:text.rfind(">") + 1])
     said = [m for tag in metas if META.search(tag) for m in CONTENT.findall(tag)] + ATTR.findall(text)
-    text = replace_tags(r"<[^>]+>", " ", text) + "".join(f"\n{a or b}\n" for a, b in said)
+    text = replace_tags(r"<[^>]+>", " ", text) + "".join(f"\n{a or b or c}\n" for a, b, c in said)
     text = html.unescape(text)
     text = re.sub(r"https?://\S+", " ", text)
-    return re.sub(r"(?<![\w-])[\w-]{1,63}(?:\.[\w-]{1,63}){0,5}\.[a-z]{2,63}\b", " ", text)
+    return re.sub(r"(?<![\w-])[\w-]{1,63}(?:\.[\w-]{1,63}){0,5}\.[a-z]{2,63}\b", lambda m: m.group(0) if m.group(0) in keep else " ", text)
 
 
 def name_findings(text: str, name: str) -> list[tuple]:
     out = []
-    words = visible_text(text)
+    words = visible_text(text, name.split())
     exact = len(re.findall(r"(?<![\w])" + re.escape(fold(name)) + r"(?![\w])", fold(words)))
     word = r"[A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9]|[A-Za-z0-9]"
     tokens = re.findall(word, words)
@@ -155,8 +176,12 @@ def legal_findings(text: str, legal: str) -> list[tuple]:
     frozen, stem, seen, out = tokens(tail.group(0)), base[:tail.start()].strip(), set(), []
     page = fold(re.sub(r"[.,]", " ", html.unescape(replace_tags(r"<[^>]+>", " ", text) + " " + text).lower()))
     for m in re.finditer(rf"(?<!\w){re.escape(stem)}((?:\s(?:{forms})\b)+)", page):
-        used = tokens(m.group(1))[:len(frozen)]
-        if used != frozen and [canon[t] for t in used] == [canon[t] for t in frozen] and tuple(used) not in seen:
+        full = tokens(m.group(1))
+        used = full[:len(frozen)]
+        same = [canon[t] for t in used] == [canon[t] for t in frozen]
+        if not same and STRICT.intersection(full):  # Inc where the sheet says Ltd
+            used = full
+        if used != frozen and (same or STRICT.intersection(full)) and tuple(used) not in seen:
             seen.add(tuple(used))
             out.append(("MISMATCH", "legal", f"legal form {' '.join(used)!r} used; frozen legal name is {legal!r}"))
     return out
@@ -211,9 +236,9 @@ def jsonld_findings(text: str, facts: dict) -> list[tuple]:
         for key in ("name", "url"):
             if key in node and not isinstance(node[key], str):
                 out.append(("MISMATCH", "jsonld", f"Organization {key} is not one text: {str(node.pop(key))[:60]}"))
-        founded = re.search(r"(?:19|20)\d\d", str(node.get("foundingDate", "")))
+        founded = founded_year(node.get("foundingDate"))
         fixed = founded_year(facts.get("founded"))
-        if founded and fixed and founded.group(0) != fixed:
+        if founded and fixed and founded != fixed:
             out.append(("MISMATCH", "founded", f"foundingDate {node['foundingDate']!r} but the fact sheet says {fixed}"))
         if node.get("name") and node["name"] != facts["name"]:
             out.append(("MISMATCH", "jsonld", f"Organization name {node['name']!r} differs from {facts['name']!r}"))
@@ -231,7 +256,7 @@ def jsonld_findings(text: str, facts: dict) -> list[tuple]:
 
 def founded_year(founded) -> str:
     """The year in 2021, "2021", "2021-01-15" or "January 2021"."""
-    m = re.search(r"(?<!\d)(?:19|20)\d\d(?!\d)", str(founded or ""))
+    m = re.search(r"(?<!\d)(?:1[6-9]|20)\d\d(?!\d)", str(founded or ""))
     return m.group(0) if m else ""
 
 
@@ -240,7 +265,9 @@ def founded_findings(text: str, founded) -> list[tuple]:
     if not year:
         return []
     out = []
-    for m in re.finditer(r"(?i)(founded|established|since|started)(?:\D|\d{1,2}(?=\D)){0,20}?((?:19|20)\d\d)(?!\d)", text):
+    text = "\n".join([visible_text(text), *jsonld_blocks(text)])  # a year in code or in a comment says nothing about the brand
+    century = "1[6-9]|20" if year < "1900" else "19|20"  # "started with 1800 users" is no year
+    for m in re.finditer(rf"(?i)(founded|established|since|started)(?:\D|\d{{1,2}}(?=\D)){{0,20}}?((?:{century})\d\d)(?!\d)", text):
         if m.group(2) != year:
             out.append(("MISMATCH", "founded", f"{m.group(0)!r} but the fact sheet says {year}"))
     return out
@@ -249,7 +276,8 @@ def founded_findings(text: str, founded) -> list[tuple]:
 def misspelling_findings(text: str, facts: dict) -> list[tuple]:
     """Known misspellings are mismatches. Former names are warnings: fine on a history page, not in a bio."""
     out = []
-    words = fold(visible_text(text))
+    names = {w for n in as_list(facts.get("common_misspellings")) + as_list(facts.get("former_names")) for w in n.split()}
+    words = fold(visible_text(text, names | {w.lower() for w in names}))
     for wrong in map(fold, as_list(facts.get("common_misspellings"))):
         case = 0 if wrong.lower() == facts["name"].lower() else re.I  # a wrong case of the right name needs its exact case
         if wrong and re.search(r"(?<![\w])" + re.escape(wrong) + r"(?![\w])", words, case):
@@ -267,7 +295,7 @@ def check(text: str, facts: dict, wants_summary: bool) -> list[tuple]:
     out += founded_findings(text, facts.get("founded", ""))
     out += misspelling_findings(text, facts)
     summary = facts.get("summary", "")
-    if wants_summary and summary and fold(summary) not in fold(text) and fold(summary) not in fold(visible_text(text)):
+    if wants_summary and summary and not any(solid(summary) in solid(t) for t in (text, html.unescape(text), visible_text(text, {w.strip('.,;:!?()') for w in summary.split()}))):
         out.append(("WARN", "summary", "the frozen one-line summary is not used word for word"))
     return out
 

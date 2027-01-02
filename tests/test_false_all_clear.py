@@ -143,3 +143,69 @@ def test_text_is_still_cut_the_same_way():
             "<meta name='viewport' content='no'><img alt='Yes three'> Yes <!-- four see www.no-no.example.com or no.example")
     said = " ".join(ec.visible_text(page).split())
     assert said.count("Yes") == 4 and "no" not in said, said
+
+
+# Mistakes found on 2027-01-02.
+def test_tags_without_quotes_are_read():
+    for page in ('<p>Exampleo</p><meta name=description content="Exampel docs">', "<p>Exampleo</p><meta content=Exampel property=og:title>",
+                 "<p>Exampleo</p><img src=a.png alt=Exampel>", "<p>Exampleo</p><meta name=author content=Exampel />"):
+        bad(page, "known misspelling")
+    assert run('<p>Exampleo</p><meta name=viewport content=Exampel><meta name=titles content="Exampel"><img data-alt=Exampel>')[0] in (0, 1)
+    assert "Exampel" not in ec.visible_text("<meta name=viewport content=Exampel><meta name=titles content=Exampel>")
+
+
+def test_another_legal_form_is_a_mismatch():
+    for used in ("Exampleo Inc.", "Exampleo LLC", "Exampleo Ltd"):
+        bad(f"<p>Exampleo</p><footer>{used}</footer>", "frozen legal name is 'Exampleo Pvt Ltd'")
+    for fine in ("Exampleo Pvt Ltd company number 7", "an Exampleo company", "Exampleo co-founder", "Exampleo limited offer", "Exampleo private beta"):
+        assert run(f"<p>{fine}</p>")[0] == 0, run(f"<p>{fine}</p>")[1]
+
+
+def test_a_name_that_looks_like_a_domain():
+    facts = {"name": "Exampleo.ai", "common_misspellings": ["Exampelo.ai"], "former_names": ["Olddocs.io"]}
+    code, text = run("<p>Exampleo.ai writes docs. See exampleo.ai or www.other.com</p>", facts)
+    assert code == 0 and "consistent" in text, text
+    bad("<p>Exampleo.ai and exampelo.ai</p>", "known misspelling", facts)
+    assert "former name 'Olddocs.io'" in run("<p>Exampleo.ai, once Olddocs.io</p>", facts)[1]
+    bad("<p>Exampleo.ai and Exampleo ai</p>", "variant spelling 'Exampleo ai'", facts)
+
+
+def test_a_year_in_code_is_no_founding_year():
+    assert run("<p>Exampleo</p><script>/* started 2019 */</script><!-- since 2018 --><style>/* since 2017 */</style>")[0] == 0
+    bad('<p>Exampleo</p><script type="application/ld+json">{"description":"Founded in 2019"}</script>', "says 2021")
+    bad("<dl><dt>Founded</dt><dd>2019</dd></dl>Exampleo", "says 2021")
+
+
+def test_a_brand_from_before_1900():
+    facts = dict(FACTS, founded=1886)
+    assert run("<p>Exampleo, since 1886</p>", facts)[0] == 0
+    bad("<p>Exampleo, since 1889</p>", "says 1886", facts)
+    assert run("<p>Exampleo started with 1800 users</p>")[0] == 0
+
+
+def test_a_file_that_is_not_text_is_an_error():
+    for raw in (b"PK\3\4Exampleo word/document.xml", b"%PDF-1.7 Exampleo", b"\x89PNG\0\0Exampleo"):
+        code, text = run(raw)
+        assert code == 2 and "ERROR" in text and "not a text file" in text, text
+
+
+def test_an_old_windows_text_is_read_with_its_accents():
+    assert "consistent" in run("<p>Caféo</p>".encode("cp1252"), {"name": "Caféo"})[1]
+
+
+def test_a_page_that_is_too_long_is_not_read_in_part():
+    with server({"/": (200, {}, "<p>Exampleo</p>" + " " * 2_000_000 + "Exampel"), "/ok": (200, {}, "<p>Exampleo</p>")}) as (at, _):
+        with tempfile.TemporaryDirectory() as d:
+            f = pathlib.Path(d, "f.json")
+            f.write_text(json.dumps(FACTS))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = ec.main([str(f), "--fetch", "--no-summary", at + "/", at + "/ok"])
+    assert code == 1 and "over 2,000,000 bytes" in out.getvalue() and "/ok: consistent" in out.getvalue(), out.getvalue()
+
+
+def test_a_summary_with_bold_words_or_codes_is_still_word_for_word():
+    facts = {"name": "Exampleo", "summary": "Exampleo, the team's docs at example.com."}
+    for page in ("<b>Exampleo</b>, the <i>team</i>'s docs at example.com.", "Exampleo, the team&#39;s docs at example.com."):
+        assert ec.check(page, facts, True) == [], page
+    assert ec.check("Exampleo, the docs at example.com.", facts, True)

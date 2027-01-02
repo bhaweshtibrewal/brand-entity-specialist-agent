@@ -2,6 +2,20 @@
 
 All notable changes to Brand Entity Specialist Agent are listed here. Versions follow semantic versioning.
 
+## v0.5.5
+
+Fixes to `entity_consistency.py`. Some of these gave a false "consistent", so run it again on pages you passed before.
+
+- Fixed: a page with `Exampleo Inc` passed when the fact sheet says `Ltd`. Another legal form is a MISMATCH now. Ordinary words such as company and limited do not count.
+- Fixed: a meta description, title or image text was skipped when the page has no quotes around its attributes, as many built pages do.
+- Fixed: with `--fetch` a page over 2 MB was read only in part, without a word. It is an ERROR now.
+- Fixed: a PDF, a Word file or an image counted as checked. It is an ERROR now that asks for a text file.
+- Fixed: a brand name that looks like a domain, such as `Exampleo.ai`, was never found. The same was true for such a misspelling and such a former name.
+- Fixed: a file with the older Windows letters lost its accents, so a name such as `Caféo` was not found.
+- Fixed: a year in a script, a style or a comment was taken for the founding year.
+- Fixed: a brand founded before 1900 could not be checked at all.
+- Fixed: a summary with a bold word in it was said not to be word for word.
+
 ## v0.5.4
 
 - The public text no longer names specific AI tools: it says any AI assistant or agent.
